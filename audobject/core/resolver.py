@@ -1,6 +1,8 @@
 import ast
+import builtins
 from collections.abc import Callable
 import datetime
+import importlib
 import inspect
 import os
 import textwrap
@@ -433,14 +435,45 @@ class Type(Base):
     def decode(self, value: str) -> type:
         r"""Decodes ``str`` as ``type``.
 
+        Only a bare builtin name (e.g. ``str``)
+        or a dotted class path (e.g. ``datetime.date``)
+        is resolved; anything else raises a ``ValueError``.
+
         Args:
             value: type string
 
         Returns:
             type
 
+        Raises:
+            ValueError: if ``value`` does not name a class
+
         """
-        return eval(value)
+        result = None
+        parts = value.split(".")
+        if all(part.isidentifier() for part in parts):
+            if len(parts) == 1:
+                result = getattr(builtins, value, None)
+            else:
+                # import the longest module prefix, resolve rest by getattr
+                for i in range(len(parts) - 1, 0, -1):
+                    try:
+                        result = importlib.import_module(".".join(parts[:i]))
+                    except ModuleNotFoundError:
+                        continue
+                    try:
+                        for part in parts[i:]:
+                            result = getattr(result, part)
+                    except AttributeError:
+                        result = None
+                        continue
+                    break
+        if not inspect.isclass(result):
+            raise ValueError(
+                f"Cannot decode '{value}' as a type: "
+                f"expected a builtin name or dotted class path."
+            )
+        return result
 
     def encode(self, value: type) -> str:
         r"""Encodes ``type`` as ``str``.

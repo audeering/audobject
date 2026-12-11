@@ -140,16 +140,16 @@ def test_borrowed():
             f"$audeer.core.version.LooseVersion=={audeer.__version__}",
         ),
         (
-            yaml.Loader,
+            yaml.SafeLoader,
             "PyYAML",
             False,
-            "$PyYAML:yaml.loader.Loader",
+            "$PyYAML:yaml.loader.SafeLoader",
         ),
         (
-            yaml.Loader,
+            yaml.SafeLoader,
             "PyYAML",
             True,
-            f"$PyYAML:yaml.loader.Loader=={yaml.__version__}",
+            f"$PyYAML:yaml.loader.SafeLoader=={yaml.__version__}",
         ),
     ],
 )
