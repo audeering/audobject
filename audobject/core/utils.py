@@ -24,7 +24,7 @@ def create_class_key(cls: type, include_version: bool) -> str:
     Examples:
     - $audeer.core.version.LooseVersion
     - $audeer.core.version.LooseVersion==1.18.0
-    - $PyYAML:yaml.loader.Loader
+    - $PyYAML:yaml.loader.SafeLoader
 
     """
     global PACKAGES_DISTRIBUTIONS
@@ -91,7 +91,20 @@ def get_class(
                     RuntimeWarning,
                 )
 
-    return getattr(module, class_name), version, installed_version
+    cls = getattr(module, class_name)
+
+    if not auto_install:
+        # only instantiate audobject.Object subclasses unless the caller
+        # explicitly opted into trusting classes named in the file
+        from audobject.core.object import Object
+
+        if not (inspect.isclass(cls) and issubclass(cls, Object)):
+            raise RuntimeError(
+                f"Cannot instantiate {cls} as it does not derive "
+                f"from 'audobject.Object'."
+            )
+
+    return cls, version, installed_version
 
 
 def get_module(

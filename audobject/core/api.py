@@ -5,6 +5,12 @@ import warnings
 
 import oyaml as yaml
 
+
+# safe loader: a shared YAML must not construct arbitrary Python objects
+try:
+    from yaml import CSafeLoader as SafeLoader
+except ImportError:  # pragma: nocover
+    from yaml import SafeLoader
 from audobject.core import define
 from audobject.core.object import Object
 import audobject.core.utils as utils
@@ -30,7 +36,10 @@ def from_dict(  # noqa: D417
     Args:
         d: dictionary representing the object
         root: if dictionary was read from a file, set to source directory
-        auto_install: install missing packages needed to create the object
+        auto_install: install missing packages needed to create the object.
+            Only enable for trusted sources: packages named in the
+            input are installed and classes that do not derive
+            from ``audobject.Object`` may be instantiated
         override_args: override arguments in ``d`` or
             default values of hidden arguments
 
@@ -110,7 +119,10 @@ def from_yaml(  # noqa: D417
 
     Args:
         path_or_stream: file path or stream
-        auto_install: install missing packages needed to create the object
+        auto_install: install missing packages needed to create the object.
+            Only enable for trusted sources: packages named in the
+            input are installed and classes that do not derive
+            from ``audobject.Object`` may be instantiated
         override_args: override arguments in the YAML file or
             default values of hidden arguments
 
@@ -137,7 +149,7 @@ def from_yaml(  # noqa: D417
                 auto_install=auto_install,
             )
     return from_dict(
-        yaml.load(path_or_stream, yaml.Loader),
+        yaml.load(path_or_stream, SafeLoader),
         auto_install=auto_install,
         root=os.path.dirname(path_or_stream.name),
         override_args=override_args,
@@ -155,7 +167,10 @@ def from_yaml_s(  # noqa: D417
 
     Args:
         yaml_string: YAML string
-        auto_install: install missing packages needed to create the object
+        auto_install: install missing packages needed to create the object.
+            Only enable for trusted sources: packages named in the
+            input are installed and classes that do not derive
+            from ``audobject.Object`` may be instantiated
         override_args: override arguments in the YAML string or
             default values of hidden arguments
 
@@ -175,7 +190,7 @@ def from_yaml_s(  # noqa: D417
             override_args[key] = value
 
     return from_dict(
-        yaml.load(yaml_string, yaml.Loader),
+        yaml.load(yaml_string, SafeLoader),
         auto_install=auto_install,
         override_args=override_args,
     )
